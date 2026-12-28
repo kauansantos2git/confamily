@@ -1,0 +1,46 @@
+/* Cabeçalho com as cores do cartaz: a logo original tem "CON" azul e "family" branco. */
+.topo { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: calc(8px + env(safe-area-inset-top)) 16px 8px; background: linear-gradient(100deg, var(--amarelo), var(--laranja)); }
+.topo img { height: 60px; width: auto; }
+main { max-width: 1100px; margin: 0 auto; padding: 18px 14px calc(92px + env(safe-area-inset-bottom)); }
+.titulo { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.menu { position: fixed; z-index: 6; left: 0; right: 0; bottom: 0; display: flex; background: var(--branco);
+  border-top: 1px solid var(--bege); padding-bottom: env(safe-area-inset-bottom); }
+.menu a { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px; min-height: 60px;
+  font-size: .72rem; text-decoration: none; color: var(--suave); }
+.menu a svg { width: 24px; height: 24px; padding: 2px; }
+.menu a.ativo { color: var(--azul-escuro); font-weight: 700; }
+.menu a.ativo svg { background: var(--amarelo); border-radius: 12px; width: 44px; height: 26px; }
+.menu .so-pc { display: none; }
+
+.login { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+  padding: 24px; background: linear-gradient(150deg, var(--amarelo), var(--laranja)); max-width: none; }
+.login img { width: min(100%, 340px); height: auto; }
+.login .card { width: 100%; max-width: 380px; }
+.login .btn { width: 100%; margin-bottom: 10px; }
+
+.btn-perfil { width: 46px; height: 46px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; flex: none;
+  background: var(--branco); color: var(--azul); border: 2px solid var(--branco); box-shadow: 0 1px 6px rgba(47,49,82,.3); }
+.btn-perfil img { width: 100%; height: 100%; object-fit: cover; }
+.btn-perfil svg { width: 28px; height: 28px; }
+.topo-inicio { position: absolute; z-index: 5; top: calc(14px + env(safe-area-inset-top)); right: 16px; }
+
+/* Tela inicial: fundo nas cores da marca (ou foto escurecida), carrossel com a logo e módulos em três colunas. */
+body[data-page=inicio] { min-height: 100vh; min-height: 100dvh; color: #fff; background: var(--azul-escuro) linear-gradient(170deg, var(--azul), var(--azul-escuro) 55%, #1e1f34);
+  background-size: cover; background-position: center; }
+body[data-page=inicio] main { padding-top: calc(78px + env(safe-area-inset-top)); max-width: 620px; display: flex; flex-direction: column; gap: 26px; }
+.carrossel { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; border-radius: 24px; scrollbar-width: none; }
+.carrossel::-webkit-scrollbar { display: none; }
+.slide { flex: 0 0 100%; scroll-snap-align: center; aspect-ratio: 16 / 10; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; overflow: hidden; }
+.slide.marca { background: linear-gradient(120deg, var(--amarelo), var(--laranja)); }
+.slide.marca img { width: 86%; height: auto; }
+.slide .foto { width: 100%; height: 100%; object-fit: cover; }
+.pontos { display: flex; justify-content: center; gap: 4px; margin-top: 6px; }
+.pontos button { width: 24px; height: 24px; border: 0; background: radial-gradient(circle, rgba(255,255,255,.45) 5px, transparent 6px); cursor: pointer; }
+.pontos button.ativo { background: radial-gradient(circle, var(--amarelo) 5px, transparent 6px); }
+.modulos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 8px; }
+.modulo { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; text-decoration: none; color: #fff; font-size: .82rem; min-height: 78px; overflow-wrap: anywhere; }
+.modulo svg { width: 42px; height: 42px; }
+.modulo small { color: var(--amarelo); font-size: .68rem; margin-top: -6px; }
+.modulo:active svg { color: var(--amarelo); }
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
