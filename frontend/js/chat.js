@@ -43,29 +43,22 @@ function editar(m) {
 const noFim = () => lista.scrollHeight - lista.scrollTop - lista.clientHeight <= 96;
 const rolar = (comportamento = 'auto') => { lista.scrollTo({ top: lista.scrollHeight, behavior: comportamento }); };
 
-// O visualViewport representa a área realmente visível quando o teclado virtual aparece.
+// O conteúdo acompanha o viewport visual; a navegação fica ancorada ao viewport de layout.
 const viewport = window.visualViewport;
-let tecladoAberto = false;
 let atualizacaoViewport = 0;
-let focoNoCampo = false;
 function atualizarViewport() {
   cancelAnimationFrame(atualizacaoViewport);
   atualizacaoViewport = requestAnimationFrame(() => {
     const altura = viewport?.height || window.innerHeight;
-    const deslocamento = viewport?.offsetTop || 0;
-    const teclado = focoNoCampo && (window.innerHeight - altura > 100 || altura < window.screen.height * 0.72);
-    document.documentElement.style.setProperty('--chat-viewport-height', `${Math.max(240, altura)}px`);
-    document.documentElement.style.setProperty('--chat-viewport-offset', `${deslocamento}px`);
-    if (teclado !== tecladoAberto) {
-      tecladoAberto = teclado;
-      document.body.classList.toggle('teclado-aberto', teclado);
-    }
+    document.body.style.setProperty('--chat-visible-height', `${altura}px`);
+    const topo = document.querySelector('body[data-page="chat"] > .topo');
+    if (topo) document.body.style.setProperty('--chat-header-height', `${topo.getBoundingClientRect().height}px`);
+    if (noFim()) rolar();
   });
 }
 viewport?.addEventListener('resize', atualizarViewport, { passive: true });
-viewport?.addEventListener('scroll', atualizarViewport, { passive: true });
 window.addEventListener('resize', atualizarViewport, { passive: true });
-window.addEventListener('orientationchange', () => setTimeout(atualizarViewport, 120), { passive: true });
+window.addEventListener('orientationchange', atualizarViewport, { passive: true });
 
 function redimensionarCampo(campo) {
   campo.style.height = 'auto';
@@ -108,11 +101,8 @@ async function carregar(antes) {
 
 /* ---- envio ---- */
 const campoTexto = h('textarea', { rows: 1, maxlength: 2000, placeholder: 'Mensagem', 'aria-label': 'Mensagem' });
-campoTexto.addEventListener('focus', () => { focoNoCampo = true; atualizarViewport(); });
-campoTexto.addEventListener('blur', () => {
-  focoNoCampo = false;
-  setTimeout(atualizarViewport, 80);
-});
+campoTexto.addEventListener('focus', atualizarViewport);
+campoTexto.addEventListener('blur', () => requestAnimationFrame(atualizarViewport));
 campoTexto.addEventListener('input', () => redimensionarCampo(campoTexto));
 const botaoEnviar = h('button', { class: 'btn', type: 'submit' }, 'Enviar');
 
@@ -194,6 +184,7 @@ form.addEventListener('submit', async (e) => {
 try {
   user = await iniciar();
   render('Família', null, abasFamilia(user, 'chat'), antigas, lista, form);
+  redimensionarCampo(campoTexto);
   atualizarViewport();
   await carregar();
   requestAnimationFrame(() => rolar());

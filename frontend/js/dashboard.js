@@ -41,7 +41,7 @@ async function doEvento() {
   render(e.nome, h('a', { class: 'btn sec', href: `/pages/evento.html?id=${e.id}` }, 'Página do evento'),
     capa(e), h('p', {}, selo(e.status === 'aberto' ? 'em aberto' : 'finalizado'), ' ', selo(TIPOS[e.tipo]), ` ${periodo(e)}`),
     h('a', { class: 'card card-saldo', href: `/pages/caixa.html?evento=${e.id}` }, h('strong', {}, 'Saldo do evento'), saldo(e.saldo)),
-    h('p', { class: 'botoes' }, h('a', { class: 'btn', href: `/pages/caixa.html?evento=${e.id}&acao=entrada` }, 'Outras entradas'),
+    h('p', { class: 'botoes dashboard-extrato' },
       h('a', { class: 'btn sec', href: `/pages/caixa.html?evento=${e.id}` }, 'Extrato e transferências')),
     contrib && !e.financeiro_habilitado && h('button', { class: 'btn', onclick: async () => {
       try { await api(`/eventos/${e.id}/financeiro`, { method: 'POST' }); location.reload(); } catch (err) { aviso(err.message); }

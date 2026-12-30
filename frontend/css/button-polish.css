@@ -209,3 +209,41 @@ button.opcao:active { transform: scale(.99); }
     transform: none !important;
   }
 }
+
+/* Distribuição dos botões: um ocupa tudo, dois dividem a linha, três ou mais se equilibram. */
+.botoes { justify-content: center; align-items: stretch; width: 100%; }
+.botoes > * { flex: 1 1 40%; }
+.botoes > .btn, .botoes > * > .btn { width: 100%; justify-content: center; }
+.btn { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; }
+.btn[hidden] { display: none; }
+main > .btn, .card > .btn, form > .btn, .btn-largo { width: 100%; }
+main > .btn, .btn-largo { margin: 4px 0 12px; }
+.titulo { flex-wrap: wrap; gap: 8px; }
+.titulo > .btn { flex: 0 0 auto; width: auto; }
+
+/* Acabamento geral: tipografia, cards, formulários e textos longos. */
+body { line-height: 1.45; overflow-wrap: break-word; }
+img, video { max-width: 100%; }
+h1 { font-size: clamp(1.3rem, 5vw, 1.8rem); line-height: 1.2; }
+h2 { font-size: 1.08rem; margin: 20px 0 10px; color: #535680; }
+.card { border-radius: 16px; box-shadow: 0 2px 10px rgba(47, 49, 82, .07); min-width: 0; }
+.lista { display: grid; gap: 10px; }
+.card.item { align-items: center; gap: 12px; }
+.card.item .info { min-width: 0; flex: 1; }
+.card.item .valor { white-space: nowrap; font-weight: 700; }
+label { font-weight: 600; font-size: .92rem; }
+input:not([type=checkbox]):not([type=radio]):not([type=file]), select, textarea { width: 100%; box-sizing: border-box; min-height: 46px; font-size: 16px; border-radius: 12px; }
+input[type=file] { max-width: 100%; }
+details.card > summary { min-height: 32px; font-weight: 700; color: #535680; }
+details.card[open] > summary { margin-bottom: 12px; }
+.grade > .card-saldo { margin: 0; flex-direction: column; align-items: flex-start; justify-content: space-between; }
+.saldo { white-space: nowrap; font-size: clamp(1rem, 4.5vw, 1.3rem); }
+.filtros { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); margin-bottom: 12px; }
+
+
+/* Ajustes pontuais de espaçamento nas telas de evento e dashboard. */
+.evento-regras-titulo { margin-bottom: 8px; }
+.evento-regras { margin-bottom: 0; }
+.evento-cronograma { margin: 12px 0 20px; }
+.dashboard-extrato { margin: 10px 0 22px; }
+.dashboard-extrato > .btn { flex: 1 1 100%; width: 100%; }
