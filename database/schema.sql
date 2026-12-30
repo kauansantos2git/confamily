@@ -208,3 +208,55 @@ ALTER TABLE cobrancas ADD COLUMN evento_id INT UNSIGNED NULL;
 ALTER TABLE cobrancas ADD CONSTRAINT fk_cobrancas_evento FOREIGN KEY (evento_id) REFERENCES eventos(id);
 ALTER TABLE despesas ADD COLUMN evento_id INT UNSIGNED NULL;
 ALTER TABLE despesas ADD CONSTRAINT fk_despesas_evento FOREIGN KEY (evento_id) REFERENCES eventos(id);
+
+CREATE TABLE carrossel_inicio (
+  ordem INT UNSIGNED PRIMARY KEY,
+  midia_id INT UNSIGNED NULL,
+  evento_id INT UNSIGNED NULL,
+  FOREIGN KEY (midia_id) REFERENCES midias(id),
+  FOREIGN KEY (evento_id) REFERENCES eventos(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- Pagante escolhe à vista ou parcelado antes de as parcelas serem geradas.
+-- Cobranças antigas ficam com modo_escolha = 0 e não mudam.
+ALTER TABLE cobrancas
+  ADD COLUMN modo_escolha TINYINT NOT NULL DEFAULT 0,
+  ADD COLUMN permite_parcelamento TINYINT NOT NULL DEFAULT 0,
+  ADD COLUMN primeiro_vencimento DATE NULL;
+
+CREATE TABLE cobranca_pessoas (
+  cobranca_id INT UNSIGNED NOT NULL,
+  participante_id INT UNSIGNED NOT NULL,
+  valor_centavos INT UNSIGNED NOT NULL,
+  num_parcelas INT NULL,
+  total_gerado_centavos INT UNSIGNED NULL,
+  arredondamento_centavos INT UNSIGNED NULL,
+  escolhida_em TIMESTAMP NULL DEFAULT NULL,
+  escolhida_por INT UNSIGNED NULL,
+  cancelada_em TIMESTAMP NULL DEFAULT NULL,
+  PRIMARY KEY (cobranca_id, participante_id),
+  INDEX (participante_id),
+  FOREIGN KEY (cobranca_id) REFERENCES cobrancas(id),
+  FOREIGN KEY (participante_id) REFERENCES participantes(id),
+  FOREIGN KEY (escolhida_por) REFERENCES usuarios(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE movimentos_caixa (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  tipo ENUM('entrada','transferencia') NOT NULL,
+  origem_evento_id INT UNSIGNED NULL,
+  destino_evento_id INT UNSIGNED NULL,
+  valor_centavos INT UNSIGNED NOT NULL,
+  descricao VARCHAR(200) NOT NULL,
+  observacoes VARCHAR(500) NULL,
+  data_movimento DATE NOT NULL,
+  criado_por INT UNSIGNED NULL,
+  chave VARCHAR(40) NULL UNIQUE,
+  criado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (origem_evento_id) REFERENCES eventos(id),
+  FOREIGN KEY (destino_evento_id) REFERENCES eventos(id),
+  FOREIGN KEY (criado_por) REFERENCES usuarios(id)
+) ENGINE=InnoDB;
+CREATE TABLE caixa_trava (id TINYINT PRIMARY KEY) ENGINE=InnoDB;
+INSERT INTO caixa_trava VALUES (1);
+ALTER TABLE eventos ADD COLUMN saldo_transferido TINYINT NOT NULL DEFAULT 0;

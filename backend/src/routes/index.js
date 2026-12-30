@@ -4,6 +4,8 @@ const pessoas = require('../controllers/pessoas');
 const fin = require('../controllers/financeiro');
 const ev = require('../controllers/eventos');
 const chat = require('../controllers/chat');
+const caixa = require('../services/caixa');
+const carrossel = require('../services/carrossel');
 const m = require('../middlewares/auth');
 const { loginLimit } = require('../middlewares/security');
 
@@ -32,9 +34,12 @@ router.get('/midias/:id', h(chat.abrirMidia));
 router.get('/perfil', h(pessoas.perfil)); // qualquer perfil, sempre os próprios dados
 router.put('/perfil', h(pessoas.salvarPerfil));
 router.get('/minha-area', m.requireRole('pagante', 'organizador'), h(fin.minhaArea)); // participante não vê finanças
+router.post('/cobrancas/escolher', m.requireRole('pagante', 'organizador'), h(fin.escolher));
 
 // Daqui para baixo, somente organizadores.
+router.get('/carrossel', h(async (req, res) => res.json(await carrossel.listar())));
 router.use(m.requireRole('organizador'));
+router.put('/carrossel', h(async (req, res) => res.json(await carrossel.salvar(req.user, req.body.itens))));
 router.post('/eventos', h(ev.criar));
 router.put('/eventos/:id', h(ev.editar));
 router.delete('/eventos/:id', h(ev.excluir));
@@ -53,8 +58,12 @@ router.put('/participantes/:id/responsavel', h(pessoas.responsavel));
 router.post('/participantes/:id/acesso', h(pessoas.grant));
 router.delete('/participantes/:id/acesso', h(pessoas.revoke));
 router.get('/dashboard', h(fin.dashboard));
+router.get('/caixa', h(async (req, res) => res.json(await caixa.extrato(req.query.evento))));
+router.post('/caixa/entradas', h(async (req, res) => res.status(201).json(await caixa.registrar(req.user, 'entrada', req.body))));
+router.post('/caixa/transferencias', h(async (req, res) => res.status(201).json(await caixa.registrar(req.user, 'transferencia', req.body))));
 router.get('/relatorios', h(fin.relatorios));
 router.get('/parcelas', h(fin.parcelas));
+router.get('/cobrancas/pendentes', h(fin.pendentes));
 router.post('/cobrancas', h(fin.criarCobranca));
 router.post('/parcelas/:id/cancelar', h(fin.cancelarParcela));
 router.put('/cobrancas/:id', h(fin.editarCobranca));

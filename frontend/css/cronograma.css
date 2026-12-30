@@ -1,0 +1,25 @@
+/* Cronograma do evento */
+.cronograma-evento { color: var(--suave); margin: -6px 0 12px; }
+.dias { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 10px; scrollbar-width: thin; scroll-snap-type: x proximity; }
+.dias button { flex: none; min-width: 68px; min-height: 52px; padding: 6px 12px; border-radius: 14px; border: 1px solid var(--bege);
+  background: var(--branco); color: var(--texto); font: inherit; font-weight: 700; cursor: pointer; scroll-snap-align: start; }
+.dias button small { display: block; font-weight: 400; font-size: .7rem; color: inherit; text-transform: capitalize; }
+.dias button.ativo { background: var(--azul); border-color: var(--azul); color: var(--branco); }
+.atividades { display: grid; gap: 10px; max-width: 760px; }
+.atividade { background: var(--branco); border: 1px solid #eadfd5; border-left: 5px solid var(--amarelo); border-radius: var(--raio); overflow: hidden; }
+.atividade.aberta { border-left-color: var(--laranja); box-shadow: 0 4px 14px rgba(47, 49, 82, .12); }
+.atividade-topo { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 68px; margin: 0; padding: 12px 14px;
+  border: 0; border-radius: 0; background: none; box-shadow: none; font: inherit; text-align: left; color: var(--texto); cursor: pointer; }
+.atividade-hora { flex: none; width: 82px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 4px;
+  border-radius: 12px; background: var(--amarelo-claro); color: var(--azul-escuro); font-size: .82rem; font-weight: 700; text-align: center; overflow-wrap: anywhere; }
+.atividade-hora svg { width: 16px; height: 16px; }
+.atividade-nome { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.atividade-nome strong, .atividade-nome small { display: block; }
+.atividade-seta { flex: none; width: 22px; height: 22px; color: var(--azul); transition: transform .2s ease; }
+.aberta .atividade-seta { transform: rotate(180deg); }
+.atividade-painel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .22s ease; }
+.aberta .atividade-painel { grid-template-rows: 1fr; }
+.atividade-conteudo { overflow: hidden; min-height: 0; }
+.atividade-detalhe { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 12px 14px 14px; border-top: 1px solid #eadfd5; }
+.atividade-detalhe .galeria { margin: 0; }
+@media (prefers-reduced-motion: reduce) { .atividade-painel, .atividade-seta { transition: none; } }

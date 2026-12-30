@@ -38,6 +38,7 @@ export async function reduzirFoto(file) {
   const lado = Math.min(img.width, img.height);
   const c = h('canvas', { width: 256, height: 256 });
   c.getContext('2d').drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, 256, 256);
+  img.close();
   return c.toDataURL('image/jpeg', 0.8);
 }
 
@@ -102,3 +103,6 @@ export function formulario(titulo, campos, salvar, textoBotao = 'Salvar') {
 export const pedirMotivo = (titulo, salvar) => formulario(titulo,
   [h('p', { class: 'suave' }, 'O registro continua no histórico, com o motivo.'), campo('Motivo', { name: 'motivo', maxlength: 300 })],
   (d) => salvar(d.motivo), 'Confirmar');
+
+/** Saldo: vermelho se negativo, branco se zero, verde se positivo. */
+export const saldo = (v) => h('span', { class: `saldo ${v < 0 ? 'neg' : v > 0 ? 'pos' : ''}` }, brl(v));

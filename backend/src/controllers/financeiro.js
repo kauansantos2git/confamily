@@ -1,8 +1,11 @@
 const s = require('../services/financeiro');
+const escolhas = require('../services/escolhas');
 const relatorioPdf = require('../services/relatorios-pdf');
 const { id } = require('../services/util');
 
 module.exports = {
+  pendentes: async (req, res) => res.json(await escolhas.pendentes(req.user, false)),
+  escolher: async (req, res) => res.status(201).json(await escolhas.escolher(req.user, req.body)),
   registrarLote: async (req, res) => res.status(201).json(await s.registrarLote(req.user, req.body)),
   editarDespesa: async (req, res) => res.json(await s.editarDespesa(req.user, id(req.params.id), req.body)),
   editarParcela: async (req, res) => res.json(await s.editarParcela(req.user, id(req.params.id), req.body)),

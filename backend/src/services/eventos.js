@@ -11,6 +11,7 @@ async function encerrarVencidos() {
   const hoje = today();
   await query(`UPDATE eventos SET status = 'finalizado' WHERE status = 'aberto'
                AND (data_fim < ? OR (data_fim = ? AND checkout IS NOT NULL AND checkout <= ?))`, [hoje, hoje, agoraHM()]);
+  await require('./caixa').varrer();
 }
 
 /** Último vencimento permitido: cinco dias antes do início. */
@@ -94,9 +95,10 @@ async function mudarStatus(user, eventoId, status) {
     if (status === 'aberto' && (e.data_fim < today() || (e.data_fim === today() && e.checkout && e.checkout <= agoraHM()))) {
       fail('A data final já passou. Para reabrir, altere a data do evento.', 409);
     }
-    await q('UPDATE eventos SET status = ? WHERE id = ?', [status, eventoId]);
+    await q(`UPDATE eventos SET status = ?${status === 'aberto' ? ', saldo_transferido = 0' : ''} WHERE id = ?`, [status, eventoId]);
     await audit(q, user, status === 'aberto' ? 'reabrir' : 'finalizar', 'evento', eventoId);
   });
+  await require('./caixa').varrer();
   return { ok: true };
 }
 

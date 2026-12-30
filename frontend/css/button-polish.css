@@ -1,0 +1,211 @@
+/* Confamily — sistema visual de ações e botões.
+   Mantém as classes e os handlers existentes; altera somente apresentação e feedback. */
+:root {
+  --acao-radius: 14px;
+  --acao-shadow: 0 3px 10px rgba(47, 49, 82, .10);
+  --acao-shadow-hover: 0 7px 18px rgba(47, 49, 82, .16);
+  --acao-ring: 0 0 0 3px rgba(83, 86, 128, .20);
+}
+
+/* Base consistente para botões nativos e controles com aparência de botão. */
+button,
+.btn,
+button.opcao {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  font-family: inherit;
+  letter-spacing: .005em;
+  transition: background-color .16s ease, color .16s ease, border-color .16s ease,
+    box-shadow .16s ease, transform .16s ease, opacity .16s ease;
+}
+
+.btn {
+  min-height: 46px;
+  min-width: 44px;
+  padding: 11px 19px;
+  gap: 9px;
+  border: 1px solid transparent;
+  border-radius: var(--acao-radius);
+  background: linear-gradient(135deg, #ffc85a 0%, #fca258 100%);
+  color: #2f3152;
+  box-shadow: 0 3px 8px rgba(111, 75, 38, .13);
+  font-size: .94rem;
+  font-weight: 750;
+  line-height: 1.15;
+  text-align: center;
+  text-decoration: none;
+}
+.btn:hover:not(:disabled) {
+  filter: saturate(1.04);
+  box-shadow: var(--acao-shadow-hover);
+  transform: translateY(-1px);
+}
+.btn:active:not(:disabled) {
+  transform: translateY(1px) scale(.985);
+  box-shadow: 0 1px 3px rgba(47, 49, 82, .12);
+}
+.btn.sec {
+  background: #f0f0f7;
+  border-color: #e1e2ee;
+  color: var(--azul-escuro);
+  box-shadow: none;
+}
+.btn.sec:hover:not(:disabled) {
+  background: #e5e6f1;
+  border-color: #d2d4e5;
+  box-shadow: var(--acao-shadow);
+}
+.btn.perigo {
+  background: #fff0f0;
+  border-color: #f4d5d7;
+  color: #a8323a;
+  box-shadow: none;
+}
+.btn.perigo:hover:not(:disabled) { background: #fbe2e4; border-color: #eebfc3; }
+.btn.mini {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 8px 13px;
+  border-radius: 12px;
+  font-size: .84rem;
+  font-weight: 700;
+}
+.btn:disabled,
+button:disabled {
+  opacity: .48;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+.btn:focus-visible,
+button:focus-visible,
+button.opcao:focus-visible {
+  outline: none;
+  box-shadow: var(--acao-ring);
+}
+
+/* Ações compactas e botões somente com ícone. */
+.btn-chat,
+.btn-perfil,
+.btn-voltar,
+.btn-lapis,
+.seta {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid rgba(83, 86, 128, .10);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--azul-escuro);
+  box-shadow: var(--acao-shadow);
+  font: inherit;
+  cursor: pointer;
+}
+.btn-chat { width: 48px; height: 48px; border-radius: 15px; background: #f0f0f7; box-shadow: none; }
+.btn-chat svg { width: 22px; height: 22px; }
+.btn-chat:hover:not(:disabled),
+.btn-perfil:hover,
+.btn-voltar:hover:not(:disabled),
+.btn-lapis:hover:not(:disabled),
+.seta:hover:not(:disabled) {
+  background: #f5f3fb;
+  border-color: rgba(83, 86, 128, .22);
+  box-shadow: var(--acao-shadow-hover);
+  transform: translateY(-1px);
+}
+.btn-chat:active:not(:disabled),
+.btn-perfil:active,
+.btn-voltar:active:not(:disabled),
+.btn-lapis:active:not(:disabled),
+.seta:active:not(:disabled) { transform: scale(.96); }
+.btn-chat.ativo { background: #a8323a; color: #fff; border-color: #a8323a; }
+.btn-lapis { background: #fff; }
+.seta { background: rgba(255,255,255,.94); border-radius: 50%; }
+
+/* Navegação secundária e atalhos: estados selecionados claros sem competir com CTA. */
+.abas { gap: 7px; padding: 4px; border-radius: 16px; background: rgba(83, 86, 128, .07); }
+.abas a {
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 13px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  color: var(--azul-escuro);
+  font-size: .9rem;
+  transition: background-color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+.abas a:hover { background: rgba(255,255,255,.75); }
+.abas a.ativo { background: #fff; color: var(--azul-escuro); box-shadow: 0 2px 7px rgba(47,49,82,.10); }
+.atalhos a,
+.acessos-fin a {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid #e9e3df;
+  border-radius: 15px;
+  background: #fff;
+  color: var(--azul-escuro);
+  box-shadow: 0 2px 7px rgba(47,49,82,.05);
+  transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+}
+.atalhos a:hover,
+.acessos-fin a:hover { transform: translateY(-1px); border-color: #d9d5e7; box-shadow: var(--acao-shadow); }
+.atalhos a:active,
+.acessos-fin a:active { transform: scale(.985); }
+
+/* Menu principal: área de toque generosa e destaque ativo com linguagem de app. */
+.menu a {
+  min-height: 64px;
+  justify-content: center;
+  gap: 4px;
+  padding: 7px 5px;
+  border-radius: 13px;
+  font-size: .71rem;
+  font-weight: 600;
+  transition: color .16s ease, background-color .16s ease;
+}
+.menu a svg { width: 23px; height: 23px; }
+.menu a.ativo { color: var(--azul-escuro); background: #fff8e8; }
+.menu a.ativo svg { width: 42px; height: 27px; padding: 3px 10px; border-radius: 10px; background: var(--amarelo); }
+
+/* Tela inicial: ícones continuam sendo links com os mesmos destinos e handlers. */
+.modulo {
+  min-height: 88px;
+  padding: 9px 5px;
+  border-radius: 16px;
+  font-weight: 650;
+  transition: background-color .16s ease, transform .16s ease;
+}
+.modulo svg { width: 40px; height: 40px; }
+.modulo:hover { background: rgba(255,255,255,.08); }
+.modulo:active { background: rgba(255,204,88,.14); transform: scale(.97); }
+
+button.opcao {
+  width: 100%;
+  padding: 12px 15px;
+  border: 1px solid #e7e3ee;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 2px 7px rgba(47,49,82,.045);
+  text-align: left;
+}
+button.opcao:hover { border-color: #c9cbe0; background: #fafaff; }
+button.opcao:active { transform: scale(.99); }
+
+@media (min-width: 900px) {
+  .menu a { min-height: 46px; justify-content: flex-start; padding: 8px 12px; border-radius: 12px; }
+  .menu a.ativo { background: #fff4d8; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button, .btn, button.opcao, .menu a, .modulo, .atalhos a, .acessos-fin a, .abas a {
+    transition: none !important;
+    transform: none !important;
+  }
+}

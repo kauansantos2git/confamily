@@ -40,19 +40,56 @@ function editar(m) {
   });
 }
 
-const noFim = () => window.innerHeight + window.scrollY >= document.body.scrollHeight - 200;
-const rolar = () => window.scrollTo(0, document.body.scrollHeight);
+const noFim = () => lista.scrollHeight - lista.scrollTop - lista.clientHeight <= 96;
+const rolar = (comportamento = 'auto') => { lista.scrollTo({ top: lista.scrollHeight, behavior: comportamento }); };
+
+// O visualViewport representa a área realmente visível quando o teclado virtual aparece.
+const viewport = window.visualViewport;
+let tecladoAberto = false;
+let atualizacaoViewport = 0;
+let focoNoCampo = false;
+function atualizarViewport() {
+  cancelAnimationFrame(atualizacaoViewport);
+  atualizacaoViewport = requestAnimationFrame(() => {
+    const altura = viewport?.height || window.innerHeight;
+    const deslocamento = viewport?.offsetTop || 0;
+    const teclado = focoNoCampo && (window.innerHeight - altura > 100 || altura < window.screen.height * 0.72);
+    document.documentElement.style.setProperty('--chat-viewport-height', `${Math.max(240, altura)}px`);
+    document.documentElement.style.setProperty('--chat-viewport-offset', `${deslocamento}px`);
+    if (teclado !== tecladoAberto) {
+      tecladoAberto = teclado;
+      document.body.classList.toggle('teclado-aberto', teclado);
+    }
+  });
+}
+viewport?.addEventListener('resize', atualizarViewport, { passive: true });
+viewport?.addEventListener('scroll', atualizarViewport, { passive: true });
+window.addEventListener('resize', atualizarViewport, { passive: true });
+window.addEventListener('orientationchange', () => setTimeout(atualizarViewport, 120), { passive: true });
+
+function redimensionarCampo(campo) {
+  campo.style.height = 'auto';
+  campo.style.height = `${Math.min(campo.scrollHeight, 120)}px`;
+}
+
 function receber({ mensagem: m, fotos: f }) {
   Object.assign(fotos, f);
-  const fim = noFim();
+  const estavaNoFim = noFim();
   msgs.set(m.id, m);
   const atual = lista.querySelector(`[data-id="${m.id}"]`);
   if (atual) atual.replaceWith(balao(m));
-  else { lista.append(balao(m)); if (fim || m.usuario_id === euId) rolar(); }
+  else {
+    lista.append(balao(m));
+    // Mensagens recebidas não tiram o usuário da leitura antiga.
+    if (estavaNoFim || m.usuario_id === euId) requestAnimationFrame(() => rolar());
+  }
 }
 function remover(id) { msgs.delete(id); lista.querySelector(`[data-id="${id}"]`)?.remove(); }
 
 async function carregar(antes) {
+  const alturaAnterior = lista.scrollHeight;
+  const topoAnterior = lista.scrollTop;
+  const estavaNoFim = noFim();
   const d = await api(antes ? `/chat?antes=${antes}` : '/chat');
   euId = d.eu;
   desvio = d.agora - Date.now();
@@ -61,10 +98,22 @@ async function carregar(antes) {
   d.mensagens.forEach((m) => msgs.set(m.id, m));
   antigas.hidden = d.mensagens.length < 50;
   lista.replaceChildren(...[...msgs.values()].sort((a, b) => a.id - b.id).map(balao));
+  requestAnimationFrame(() => {
+    if (antes) {
+      // Mantém exatamente a mesma mensagem no mesmo ponto após inserir o histórico.
+      lista.scrollTop = topoAnterior + (lista.scrollHeight - alturaAnterior);
+    } else if (estavaNoFim || topoAnterior === 0) rolar();
+  });
 }
 
 /* ---- envio ---- */
 const campoTexto = h('textarea', { rows: 1, maxlength: 2000, placeholder: 'Mensagem', 'aria-label': 'Mensagem' });
+campoTexto.addEventListener('focus', () => { focoNoCampo = true; atualizarViewport(); });
+campoTexto.addEventListener('blur', () => {
+  focoNoCampo = false;
+  setTimeout(atualizarViewport, 80);
+});
+campoTexto.addEventListener('input', () => redimensionarCampo(campoTexto));
 const botaoEnviar = h('button', { class: 'btn', type: 'submit' }, 'Enviar');
 
 async function enviar(body) { receber(await api('/chat', { method: 'POST', body })); }
@@ -138,15 +187,16 @@ form.addEventListener('submit', async (e) => {
   const texto = campoTexto.value.trim();
   if (!texto) return;
   botaoEnviar.disabled = true;
-  try { await enviar({ texto }); campoTexto.value = ''; } catch (err) { aviso(err.message); }
+  try { await enviar({ texto }); campoTexto.value = ''; redimensionarCampo(campoTexto); } catch (err) { aviso(err.message); }
   botaoEnviar.disabled = false;
 });
 
 try {
   user = await iniciar();
   render('Família', null, abasFamilia(user, 'chat'), antigas, lista, form);
+  atualizarViewport();
   await carregar();
-  rolar();
+  requestAnimationFrame(() => rolar());
   const fonte = new EventSource('/api/chat/stream');
   let caiu = false;
   fonte.onmessage = (e) => { const d = JSON.parse(e.data); if (d.acao === 'apagada') remover(d.id); else receber(d); };

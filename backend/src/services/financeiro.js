@@ -14,12 +14,14 @@ function key(value) {
 async function parcelas(ids) {
   const where = ids ? `WHERE pa.participante_id IN (${ids.map(() => '?').join(',')})` : '';
   const rows = await query(
-    `SELECT pa.id, pa.cobranca_id, c.evento_id, ev.nome AS evento, c.descricao, c.num_parcelas, pa.numero, pa.valor_centavos, pa.vencimento,
+    `SELECT pa.id, pa.cobranca_id, c.evento_id, ev.nome AS evento, COALESCE(NULLIF(c.descricao, ''), 'Cobrança') AS descricao,
+            COALESCE(cp.num_parcelas, c.num_parcelas) AS num_parcelas, pa.numero, pa.valor_centavos, pa.vencimento,
             pa.cancelada_em, pa.motivo_cancelamento, pa.participante_id, p.nome_completo AS participante,
             pa.pagante_id, g.nome_completo AS pagante, COALESCE(t.pago, 0) AS pago_centavos
      FROM parcelas pa
      JOIN cobrancas c ON c.id = pa.cobranca_id
      LEFT JOIN eventos ev ON ev.id = c.evento_id
+     LEFT JOIN cobranca_pessoas cp ON cp.cobranca_id = pa.cobranca_id AND cp.participante_id = pa.participante_id
      JOIN participantes p ON p.id = pa.participante_id
      JOIN participantes g ON g.id = pa.pagante_id
      LEFT JOIN (SELECT parcela_id, SUM(${SIGNED}) AS pago FROM pagamentos GROUP BY parcela_id) t ON t.parcela_id = pa.id
@@ -36,7 +38,6 @@ async function parcelas(ids) {
   });
 }
 
-/** body: { descricao, num_parcelas, vencimento, chave, itens: [{participante_id, valor_centavos}] } */
 /** Trava o evento e devolve o limite de vencimento; só eventos com financeiro habilitado recebem cobranças. */
 async function prazoDoEvento(q, eventoId) {
   const [e] = await q('SELECT data_inicio, tipo, financeiro_em FROM eventos WHERE id = ? FOR UPDATE', [eventoId]);
@@ -50,35 +51,33 @@ function dentroDoPrazo(primeiro, n, limite) {
   if (addMonths(primeiro, n - 1) > limite) fail(`Há vencimento depois do limite de ${br(limite)}. Reduza as parcelas ou antecipe o primeiro vencimento.`, 409);
 }
 
+/**
+ * body: { descricao?, permite_parcelamento, vencimento, chave, itens: [{participante_id, valor_centavos}] }
+ * Não gera parcelas: elas nascem quando o pagante escolhe (services/escolhas.js).
+ */
 async function criarCobranca(user, body) {
   if (!body.evento_id) fail('Escolha o evento da cobrança.');
   const eventoId = id(body.evento_id, 'Evento');
-  const descricao = text(body.descricao, 'descrição');
-  const n = id(body.num_parcelas || 1, 'Número de parcelas');
-  if (n > 24) fail('Máximo de 24 parcelas.');
+  const descricao = text(body.descricao, 'Descrição', { required: false }) || '';
+  const permite = body.permite_parcelamento === true ? 1 : 0;
   const primeiro = date(body.vencimento, 'Vencimento');
   const chave = key(body.chave);
   if (!Array.isArray(body.itens) || !body.itens.length || body.itens.length > 500) fail('Selecione os participantes.');
   const itens = body.itens.map((i) => ({ pid: id(i && i.participante_id, 'Participante'), valor: cents(i.valor_centavos) }));
   if (new Set(itens.map((i) => i.pid)).size !== itens.length) fail('Há participante repetido.');
-  if (itens.some((i) => i.valor < n)) fail('Valor pequeno demais para esse número de parcelas.');
 
   return transaction(async (q) => {
-    dentroDoPrazo(primeiro, n, await prazoDoEvento(q, eventoId));
-    const c = await q('INSERT INTO cobrancas (descricao, num_parcelas, chave_idempotencia, criado_por, evento_id) VALUES (?, ?, ?, ?, ?)',
-      [descricao, n, chave, user.id, eventoId]);
+    dentroDoPrazo(primeiro, 1, await prazoDoEvento(q, eventoId));
+    const repetida = await q('SELECT id FROM cobrancas WHERE chave_idempotencia = ?', [chave]);
+    if (repetida.length) fail('Esta cobrança já foi criada.', 409);
+    const c = await q(`INSERT INTO cobrancas (descricao, chave_idempotencia, criado_por, evento_id, modo_escolha, permite_parcelamento, primeiro_vencimento)
+                       VALUES (?, ?, ?, ?, 1, ?, ?)`, [descricao, chave, user.id, eventoId, permite, primeiro]);
     for (const item of [...itens].sort((a, b) => a.pid - b.pid)) {
       const [p] = await q('SELECT situacao FROM participantes WHERE id = ? FOR UPDATE', [item.pid]);
       if (!p || p.situacao !== 'ativo') fail('Há participante inexistente ou inativo.');
-      const [r] = await q('SELECT pagante_id FROM responsaveis WHERE dependente_id = ? AND fim_em IS NULL', [item.pid]);
-      const pagante = r ? r.pagante_id : item.pid;
-      const valores = splitCents(item.valor, n);
-      for (let i = 0; i < n; i += 1) {
-        await q(`INSERT INTO parcelas (cobranca_id, participante_id, pagante_id, numero, valor_centavos, vencimento)
-                 VALUES (?, ?, ?, ?, ?, ?)`, [c.insertId, item.pid, pagante, i + 1, valores[i], addMonths(primeiro, i)]);
-      }
+      await q('INSERT INTO cobranca_pessoas (cobranca_id, participante_id, valor_centavos) VALUES (?, ?, ?)', [c.insertId, item.pid, item.valor]);
     }
-    await audit(q, user, 'criar', 'cobranca', c.insertId, { descricao, parcelas: n, evento_id: eventoId, itens });
+    await audit(q, user, 'criar', 'cobranca', c.insertId, { descricao, permite_parcelamento: permite, evento_id: eventoId, itens });
     return { id: c.insertId };
   });
 }
@@ -230,17 +229,18 @@ async function editarParcela(user, parcelaId, body) {
 /** Descrição e participantes da cobrança. Quem tem pagamento não pode ser removido. */
 async function editarCobranca(user, cobrancaId, body) {
   const why = text(body.motivo, 'motivo da alteração', { max: 300 });
-  const descricao = text(body.descricao, 'descrição');
+  const descricao = text(body.descricao, 'Descrição', { required: false }) || '';
   const add = (Array.isArray(body.adicionar) ? body.adicionar : [])
     .map((i) => ({ pid: id(i && i.participante_id, 'Participante'), valor: cents(i.valor_centavos) }));
   const remove = (Array.isArray(body.remover) ? body.remover : []).map((i) => id(i, 'Participante'));
-  const primeiro = add.length ? date(body.vencimento, 'Primeiro vencimento dos novos') : null;
   return transaction(async (q) => {
-    const [c] = await q('SELECT descricao, num_parcelas, evento_id FROM cobrancas WHERE id = ? FOR UPDATE', [cobrancaId]);
+    const [c] = await q('SELECT descricao, num_parcelas, evento_id, modo_escolha FROM cobrancas WHERE id = ? FOR UPDATE', [cobrancaId]);
     if (!c) fail('Cobrança não encontrada.', 404);
+    const primeiro = add.length && !c.modo_escolha ? date(body.vencimento, 'Primeiro vencimento dos novos') : null;
     if (add.length) {
       if (!c.evento_id) fail('Vincule a cobrança a um evento antes de adicionar pessoas.', 409);
-      dentroDoPrazo(primeiro, c.num_parcelas, await prazoDoEvento(q, c.evento_id));
+      const limite = await prazoDoEvento(q, c.evento_id);
+      dentroDoPrazo(primeiro || today(), c.modo_escolha ? 1 : c.num_parcelas, limite);
     }
     await q('UPDATE cobrancas SET descricao = ? WHERE id = ?', [descricao, cobrancaId]);
     for (const pid of remove) {
@@ -249,12 +249,18 @@ async function editarCobranca(user, cobrancaId, body) {
         if (await paidOf(q, row.id) > 0) fail('Há pagamento de uma pessoa removida. Estorne antes.', 409);
         await q('UPDATE parcelas SET cancelada_em = CURRENT_TIMESTAMP, cancelada_por = ?, motivo_cancelamento = ? WHERE id = ?', [user.id, why, row.id]);
       }
+      await q('UPDATE cobranca_pessoas SET cancelada_em = CURRENT_TIMESTAMP WHERE cobranca_id = ? AND participante_id = ?', [cobrancaId, pid]);
     }
     for (const item of add) {
       const [p] = await q('SELECT situacao FROM participantes WHERE id = ? FOR UPDATE', [item.pid]);
       if (!p || p.situacao !== 'ativo') fail('Há participante inexistente ou inativo.');
       const old = await q('SELECT id FROM parcelas WHERE cobranca_id = ? AND participante_id = ?', [cobrancaId, item.pid]);
+      old.push(...await q('SELECT participante_id FROM cobranca_pessoas WHERE cobranca_id = ? AND participante_id = ?', [cobrancaId, item.pid]));
       if (old.length) fail('Há pessoa que já fez parte desta cobrança. Crie uma nova cobrança para ela.', 409);
+      if (c.modo_escolha) {
+        await q('INSERT INTO cobranca_pessoas (cobranca_id, participante_id, valor_centavos) VALUES (?, ?, ?)', [cobrancaId, item.pid, item.valor]);
+        continue;
+      }
       if (item.valor < c.num_parcelas) fail('Valor pequeno demais para o número de parcelas.');
       const [r] = await q('SELECT pagante_id FROM responsaveis WHERE dependente_id = ? AND fim_em IS NULL', [item.pid]);
       const valores = splitCents(item.valor, c.num_parcelas);
@@ -294,7 +300,8 @@ function historico(entidade, entidadeId) {
 function pagamentos(where = '', params = []) {
   return query(
     `SELECT pg.id, pg.parcela_id, pg.tipo, pg.valor_centavos, pg.data_pagamento, pg.forma, pg.observacao, pg.estorno_de_id,
-            pg.criado_em, p.nome_completo AS participante, g.nome_completo AS pagante, c.descricao, pa.numero,
+            pg.criado_em, p.nome_completo AS participante, g.nome_completo AS pagante,
+            COALESCE(NULLIF(c.descricao, ''), 'Cobrança') AS descricao, pa.numero,
             ru.nome_completo AS registrado_por, e.id AS estornado_por_id, c.evento_id
      FROM pagamentos pg
      JOIN parcelas pa ON pa.id = pg.parcela_id
@@ -387,11 +394,12 @@ async function dashboard(eventoId) {
       financeiro_habilitado: !!e.financeiro_em,
       financeiro: tem ? indicadores(ps.filter((p) => p.evento_id === e.id), pgs.filter((p) => p.evento_id === e.id), desp) : null };
   };
+  const saldos = await require('./caixa').saldos();
   if (eventoId) {
     const e = eventos.find((x) => x.id === id(eventoId, 'Evento'));
     if (!e) fail('Evento não encontrado.', 404);
     const [c] = await query('SELECT (SELECT COUNT(*) FROM evento_itens WHERE evento_id = ?) AS itens, (SELECT COUNT(*) FROM evento_imagens WHERE evento_id = ?) AS imagens', [e.id, e.id]);
-    return { ...doEvento(e), itens_cronograma: Number(c.itens), imagens: Number(c.imagens) };
+    return { ...doEvento(e), saldo: saldos.get(e.id) || 0, itens_cronograma: Number(c.itens), imagens: Number(c.imagens) };
   }
   return {
     ...indicadores(ps, pgs, ds),
@@ -400,7 +408,8 @@ async function dashboard(eventoId) {
     eventos_abertos: eventos.filter((e) => e.status === 'aberto').length,
     eventos_finalizados: eventos.filter((e) => e.status === 'finalizado').length,
     sem_evento: ps.some((p) => valid(p) && !p.evento_id) || ds.some((d) => !d.cancelada_em && !d.evento_id),
-    eventos: eventos.map(doEvento),
+    caixa: saldos.get(null) || 0,
+    eventos: eventos.map((e) => ({ ...doEvento(e), saldo: saldos.get(e.id) || 0 })),
   };
 }
 
@@ -411,6 +420,7 @@ async function minhaArea(user, evento) {
     `SELECT p.id, p.nome_completo AS nome FROM responsaveis r JOIN participantes p ON p.id = r.dependente_id
      WHERE r.pagante_id = ? AND r.fim_em IS NULL ORDER BY p.nome_completo`, [me]);
   const ids = [me, ...dependentes.map((d) => d.id)];
+  const escolhas = await require('./escolhas').pendentes(user, true);
   let ps = await parcelas(ids);
   const marks = ids.map(() => '?').join(',');
   let historico = await pagamentos(`WHERE pg.pagante_id = ? OR pg.participante_id IN (${marks})`, [me, ...ids]);
@@ -421,7 +431,7 @@ async function minhaArea(user, evento) {
 
   if (evento === undefined) {
     const eventos = await require('./eventos').listar();
-    const chaves = [...new Set([...ps.map((p) => p.evento_id || 0), ...historico.map((p) => p.evento_id || 0)])];
+    const chaves = [...new Set([...ps, ...historico, ...escolhas].map((p) => p.evento_id || 0))];
     return { ...totals(ps), eventos: chaves.map((k) => {
       const e = eventos.find((x) => x.id === k);
       return { id: k, nome: e ? e.nome : 'Cobranças sem evento', data_inicio: e?.data_inicio || null, data_fim: e?.data_fim || null,
@@ -429,6 +439,11 @@ async function minhaArea(user, evento) {
     }) };
   }
 
+  if (evento === 'todos') {
+    const nomes = new Map(ps.map((p) => [p.evento_id, p.evento]));
+    return { ...totals(ps), escolhas, parcelas: ps, historico: historico.map((p) => ({ ...p, evento: nomes.get(p.evento_id) })),
+      pessoas: [{ id: me, nome: user.nome }, ...dependentes] };
+  }
   const alvo = Number(evento);
   ps = ps.filter((p) => (p.evento_id || 0) === alvo);
   historico = historico.filter((p) => (p.evento_id || 0) === alvo);

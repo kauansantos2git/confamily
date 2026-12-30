@@ -1,9 +1,10 @@
 import { api } from './api.js';
-import { iniciar, render, falha } from './layout.js';
+import { iniciar, render, falha, icone } from './layout.js';
 import { h, campo, formulario, aviso, vazio, selo, dataBR } from './ui.js';
 import { carrossel, editorImagens, urlMidia } from './midia.js';
 import { TIPOS, periodo } from './eventos-comum.js';
 import { formEvento } from './evento-form.js';
+import { formItem } from './cronograma-form.js';
 
 const eventoId = Number(new URLSearchParams(location.search).get('id'));
 let org = false;
@@ -17,37 +18,6 @@ function formImagens(e) {
     await api(`/eventos/${e.id}/imagens`, { method: 'PUT', body: { imagens: ed.ids() } });
     await desenhar();
   });
-}
-
-function formItem(e, item = {}) {
-  const ed = editorImagens(item.imagens || []);
-  formulario(item.id ? 'Editar atividade' : 'Nova atividade', [
-    campo('Título', { name: 'titulo', maxlength: 150, value: item.titulo || '' }),
-    campo('Dia (opcional)', { name: 'dia', type: 'date', value: item.dia || '' }),
-    campo('Horário ou período (opcional)', { name: 'horario', maxlength: 30, value: item.horario || '', placeholder: '08h00 às 09h00' }),
-    h('label', {}, 'Texto descritivo', h('textarea', { name: 'texto', rows: 4, maxlength: 5000 }, item.texto || '')),
-    ed.el,
-  ], async (dados) => {
-    await api(item.id ? `/itens/${item.id}` : `/eventos/${e.id}/itens`, { method: item.id ? 'PUT' : 'POST', body: { ...dados, imagens: ed.ids() } });
-    await desenhar();
-  });
-}
-
-function cronograma(e) {
-  if (!e.itens.length) return vazio('Cronograma ainda não cadastrado.');
-  const mover = (i, d) => acao(() => {
-    const ids = e.itens.map((x) => x.id);
-    [ids[i], ids[i + d]] = [ids[i + d], ids[i]];
-    return api(`/eventos/${e.id}/ordem`, { method: 'PUT', body: { ids } });
-  });
-  return h('div', { class: 'lista' }, e.itens.map((it, i) => h('article', { class: 'card' },
-    (it.dia || it.horario) && h('small', {}, [it.dia && dataBR(it.dia), it.horario].filter(Boolean).join(' · ')),
-    h('h3', {}, it.titulo), it.texto && h('p', { class: 'texto' }, it.texto), carrossel(it.imagens, it.titulo),
-    org && h('div', { class: 'botoes' },
-      h('button', { class: 'btn mini sec', disabled: i === 0, 'aria-label': 'Subir', onclick: () => mover(i, -1) }, '↑'),
-      h('button', { class: 'btn mini sec', disabled: i === e.itens.length - 1, 'aria-label': 'Descer', onclick: () => mover(i, 1) }, '↓'),
-      h('button', { class: 'btn mini sec', onclick: () => formItem(e, it) }, 'Editar'),
-      h('button', { class: 'btn mini perigo', onclick: () => confirm(`Excluir "${it.titulo}"?`) && acao(() => api(`/itens/${it.id}`, { method: 'DELETE' })) }, 'Excluir')))));
 }
 
 async function financeiro(e) {
@@ -70,16 +40,16 @@ async function desenhar() {
   const e = await api(`/eventos/${eventoId}`);
   const info = (rotulo, valor) => valor && h('p', {}, h('strong', {}, `${rotulo}: `), valor);
   render(e.nome, org && h('button', { class: 'btn', onclick: () => formEvento(e, desenhar) }, 'Editar evento'),
-    carrossel(e.imagens, e.nome) || h('div', { class: 'capa sem grande' }, e.nome),
-    org && h('p', { class: 'botoes' }, h('button', { class: 'btn mini sec', onclick: () => formImagens(e) }, 'Gerenciar imagens')),
+    h('div', { class: 'capa-edit' }, carrossel(e.imagens, e.nome) || h('div', { class: 'capa sem grande' }, e.nome),
+      org && h('button', { type: 'button', class: 'btn-lapis', 'aria-label': 'Editar imagens', onclick: () => formImagens(e) }, '✎')),
     h('div', { class: 'card' }, h('p', {}, selo(e.status === 'aberto' ? 'em aberto' : 'finalizado'), ' ', selo(TIPOS[e.tipo])),
       info('Data', periodo(e)), info('Check-in', e.checkin), info('Check-out', e.checkout)),
     e.descricao && [h('h2', {}, 'Descrição'), h('div', { class: 'card texto' }, e.descricao)],
     e.regras && [h('h2', {}, 'Regras'), h('div', { class: 'card texto' }, e.regras)],
-    h('div', { class: 'titulo' }, h('h2', {}, 'Cronograma'), org && h('button', { class: 'btn mini', onclick: () => formItem(e) }, '+ Atividade')),
-    cronograma(e),
+    e.itens.length > 0 && h('p', { class: 'botoes' }, h('a', { class: 'btn', href: `/pages/cronograma.html?id=${e.id}` }, icone('eventos'), ' Cronograma')),
     ...(await financeiro(e) || []),
     org && [h('h2', {}, 'Administração'), h('div', { class: 'botoes' },
+      h('button', { class: 'btn sec', onclick: () => formItem(e, null, desenhar) }, '+ Atividade no cronograma'),
       h('button', { class: 'btn sec', onclick: () => acao(() => api(`/eventos/${e.id}/status`, { method: 'PUT', body: { status: e.status === 'aberto' ? 'finalizado' : 'aberto' } })) },
         e.status === 'aberto' ? 'Finalizar evento' : 'Reabrir evento'),
       h('button', { class: 'btn perigo', onclick: async () => {
@@ -87,6 +57,9 @@ async function desenhar() {
         try { await api(`/eventos/${e.id}`, { method: 'DELETE' }); location.href = '/pages/eventos.html'; } catch (err) { aviso(err.message); }
       } }, 'Excluir evento'))]);
 }
+
+// Voltando do cronograma pelo histórico, a tela pode vir da memória do navegador: atualiza.
+window.addEventListener('pageshow', (ev) => { if (ev.persisted) desenhar().catch(falha); });
 
 try {
   user = await iniciar();

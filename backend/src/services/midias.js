@@ -49,7 +49,8 @@ async function abrir(user, midiaId) {
   if (m.enviado_por !== user.id) {
     const [u] = await query(
       `SELECT (SELECT COUNT(*) FROM evento_imagens WHERE midia_id = ?) + (SELECT COUNT(*) FROM item_imagens WHERE midia_id = ?)
-            + (SELECT COUNT(*) FROM mensagens WHERE midia_id = ? AND apagado_em IS NULL) AS usos`, [midiaId, midiaId, midiaId]);
+            + (SELECT COUNT(*) FROM mensagens WHERE midia_id = ? AND apagado_em IS NULL)
+            + (SELECT COUNT(*) FROM carrossel_inicio WHERE midia_id = ?) AS usos`, [midiaId, midiaId, midiaId, midiaId]);
     if (!Number(u.usos)) fail('Arquivo não encontrado.', 404);
   }
   return { caminho: path.resolve(DIR, m.arquivo), mime: m.mime };
@@ -60,7 +61,8 @@ async function limpar(ids) {
   for (const id of ids) {
     const [u] = await query(
       `SELECT (SELECT COUNT(*) FROM evento_imagens WHERE midia_id = ?) + (SELECT COUNT(*) FROM item_imagens WHERE midia_id = ?)
-            + (SELECT COUNT(*) FROM mensagens WHERE midia_id = ?) AS usos`, [id, id, id]);
+            + (SELECT COUNT(*) FROM mensagens WHERE midia_id = ?)
+            + (SELECT COUNT(*) FROM carrossel_inicio WHERE midia_id = ?) AS usos`, [id, id, id, id]);
     if (Number(u.usos)) continue;
     const [m] = await query('SELECT arquivo FROM midias WHERE id = ?', [id]);
     if (!m) continue;

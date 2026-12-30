@@ -11,6 +11,7 @@ export const ICONES = {
   camera: 'M4 8h4l2-3h4l2 3h4v11H4zM12 16a3 3 0 100-6 3 3 0 000 6z',
   video: 'M3 6h12v12H3zM15 10l6-3v10l-6-3',
   anexo: 'M4 4h16v16H4zM4 16l5-5 5 5 2-2 4 4M9 9h.01',
+  relogio: 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2',
   eventos: 'M4 6h16v15H4zM4 10h16M8 3v5M16 3v5M8 14h2M14 14h2M8 18h2',
   staff: 'M10 6h11M10 12h11M10 18h11M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17',
   alimentacao: 'M6 3v7a2 2 0 004 0V3M8 3v18M18 3c-2 1-3 4-3 8h3v10',
@@ -55,7 +56,7 @@ export const botaoPerfil = (user) => h('a', { class: 'btn-perfil', href: '/pages
   user.foto ? h('img', { src: user.foto, alt: '' }) : icone('perfil'));
 
 /** Confere a sessão, monta cabeçalho e menu. As permissões de verdade ficam no backend. */
-export async function iniciar({ somenteOrganizador = false, somentePagante = false } = {}) {
+export async function iniciar({ somenteOrganizador = false, somentePagante = false, voltarPara = null } = {}) {
   const user = await api('/auth/me');
   const page = document.body.dataset.page;
   if (user.trocar_senha) { location.href = '/pages/senha.html'; return new Promise(() => {}); }
@@ -63,10 +64,14 @@ export async function iniciar({ somenteOrganizador = false, somentePagante = fal
     location.href = '/'; return new Promise(() => {});
   }
   const sub = ['cobrancas', 'pagamentos', 'despesas', 'relatorios'].includes(page);
-  const ativo = (p) => p === page || (page === 'chat' && p === 'participantes') || (page === 'evento' && p === 'eventos') || (sub && p === 'dashboard' && window.innerWidth < 900);
+  const ativo = (p) => p === page || (page === 'chat' && p === 'participantes') || ((page === 'evento' || page === 'cronograma') && p === 'eventos') || (sub && p === 'dashboard' && window.innerWidth < 900);
   const topo = page === 'inicio'
     ? h('div', { class: 'topo-inicio' }, botaoPerfil(user))
     : h('header', { class: 'topo' },
+      h('button', { type: 'button', class: 'btn-voltar', 'aria-label': 'Voltar', onclick: () => {
+        const anterior = location.origin + (voltarPara || '');
+        if (history.length > 1 && document.referrer.startsWith(anterior)) history.back(); else location.href = voltarPara || '/';
+      } }, '←'),
       h('a', { href: '/' }, h('img', { src: '/assets/images/logo-confamily.png', alt: 'Confamily' })), botaoPerfil(user));
   document.body.prepend(topo,
     h('nav', { class: 'menu', 'aria-label': 'Navegação principal' }, itensMenu(user).map(([href, nome, ic, p, cls]) =>
