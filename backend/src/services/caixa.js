@@ -93,7 +93,7 @@ async function extrato(eventoId) {
      ) t ORDER BY data DESC, criado_em DESC`, [c, c, c, c, c, c, c]);
   const nomes = new Map((await query('SELECT u.id, p.nome_completo AS nome FROM usuarios u JOIN participantes p ON p.id = u.participante_id')).map((u) => [u.id, u.nome]));
   const eventos = await query('SELECT id, nome FROM eventos ORDER BY data_inicio DESC');
-  return { saldo: await saldoDe(query, c), eventos,
+  return { saldo: await saldoDe(query, c), saldo_caixa_familia: await saldoDe(query, null), eventos,
     movimentos: movimentos.map((m) => ({ ...m, responsavel: nomes.get(m.criado_por) || (m.tipo.startsWith('Transf') ? 'Sistema' : null) })) };
 }
 

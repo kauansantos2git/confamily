@@ -29,7 +29,7 @@ export const icone = (n) => svg('svg', { viewBox: '0 0 24 24', fill: 'none', str
 
 export const EM_BREVE = { staff: 'Staff / Organização', alimentacao: 'Alimentação / Mercado', gincana: 'Gincana', nfc: 'NFC', lojinha: 'Lojinha', comunicados: 'Comunicados' };
 
-/** Família = participantes (só organizador) + chat (todos). */
+/** Área Família: participantes (organizador) e chat. */
 export const abasFamilia = (user, ativa) => h('div', { class: 'abas' },
   user.perfil === 'organizador' && h('a', { href: '/pages/participantes.html', class: ativa === 'participantes' ? 'ativo' : '' }, 'Participantes'),
   h('a', { href: '/pages/chat.html', class: ativa === 'chat' ? 'ativo' : '' }, 'Chat'));
@@ -40,7 +40,7 @@ export function itensMenu(user) {
   const org = user.perfil === 'organizador';
   return [
     ['/', 'Início', 'inicio', 'inicio'],
-    org ? ['/pages/participantes.html', 'Família', 'pessoas', 'participantes'] : ['/pages/chat.html', 'Família', 'pessoas', 'chat'],
+    [org ? '/pages/participantes.html' : '/pages/chat.html', 'Família', 'pessoas', 'participantes'],
     ehPagante(user) && ['/pages/financeiro.html', 'Financeiro', 'financeiro', 'financeiro'],
     org && ['/pages/dashboard.html', 'Dashboard', 'dashboard', 'dashboard'],
     ['/pages/perfil.html', 'Perfil', 'perfil', 'perfil'],
@@ -56,7 +56,7 @@ export const botaoPerfil = (user) => h('a', { class: 'btn-perfil', href: '/pages
   user.foto ? h('img', { src: user.foto, alt: '' }) : icone('perfil'));
 
 /** Confere a sessão, monta cabeçalho e menu. As permissões de verdade ficam no backend. */
-export async function iniciar({ somenteOrganizador = false, somentePagante = false, voltarPara = null } = {}) {
+export async function iniciar({ somenteOrganizador = false, somentePagante = false, voltarPara = null, semTopo = false } = {}) {
   const user = await api('/auth/me');
   const page = document.body.dataset.page;
   if (user.trocar_senha) { location.href = '/pages/senha.html'; return new Promise(() => {}); }
@@ -73,7 +73,7 @@ export async function iniciar({ somenteOrganizador = false, somentePagante = fal
         if (history.length > 1 && document.referrer.startsWith(anterior)) history.back(); else location.href = voltarPara || '/';
       } }, '←'),
       h('a', { href: '/' }, h('img', { src: '/assets/images/logo-confamily.png', alt: 'Confamily' })), botaoPerfil(user));
-  document.body.prepend(topo,
+  document.body.prepend(...(semTopo ? [] : [topo]),
     h('nav', { class: 'menu', 'aria-label': 'Navegação principal' }, itensMenu(user).map(([href, nome, ic, p, cls]) =>
       h('a', { href, class: `${cls || ''} ${ativo(p) ? 'ativo' : ''}` }, icone(ic), nome))),
   );

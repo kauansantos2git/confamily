@@ -85,7 +85,6 @@ button.opcao:focus-visible {
 }
 
 /* Ações compactas e botões somente com ícone. */
-.btn-chat,
 .btn-perfil,
 .btn-voltar,
 .btn-lapis,
@@ -103,9 +102,6 @@ button.opcao:focus-visible {
   font: inherit;
   cursor: pointer;
 }
-.btn-chat { width: 48px; height: 48px; border-radius: 15px; background: #f0f0f7; box-shadow: none; }
-.btn-chat svg { width: 22px; height: 22px; }
-.btn-chat:hover:not(:disabled),
 .btn-perfil:hover,
 .btn-voltar:hover:not(:disabled),
 .btn-lapis:hover:not(:disabled),
@@ -115,12 +111,10 @@ button.opcao:focus-visible {
   box-shadow: var(--acao-shadow-hover);
   transform: translateY(-1px);
 }
-.btn-chat:active:not(:disabled),
 .btn-perfil:active,
 .btn-voltar:active:not(:disabled),
 .btn-lapis:active:not(:disabled),
 .seta:active:not(:disabled) { transform: scale(.96); }
-.btn-chat.ativo { background: #a8323a; color: #fff; border-color: #a8323a; }
 .btn-lapis { background: #fff; }
 .seta { background: rgba(255,255,255,.94); border-radius: 50%; }
 
@@ -247,3 +241,20 @@ details.card[open] > summary { margin-bottom: 12px; }
 .evento-cronograma { margin: 12px 0 20px; }
 .dashboard-extrato { margin: 10px 0 22px; }
 .dashboard-extrato > .btn { flex: 1 1 100%; width: 100%; }
+
+/* Caixa: conserva o card original e aplica apenas a interação do Cronograma. */
+.caixa-accordion { overflow: hidden; }
+.caixa-accordion-topo { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px;
+  margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none;
+  color: #535680; font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
+.caixa-accordion-topo::before { content: ''; flex: none; width: 0; height: 0; border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent; border-left: 7px solid currentColor; transition: transform .2s ease; }
+.caixa-accordion.aberta .caixa-accordion-topo::before { transform: rotate(90deg); }
+.caixa-accordion-painel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .22s ease; }
+.caixa-accordion.aberta .caixa-accordion-painel { grid-template-rows: 1fr; }
+.caixa-accordion-conteudo { min-height: 0; overflow: hidden; display: grid; gap: 12px; padding-top: 0; }
+.caixa-accordion.aberta .caixa-accordion-conteudo { padding-top: 12px; }
+.caixa-accordion-conteudo > label { display: grid; gap: 6px; }
+.caixa-accordion-conteudo > .btn { width: 100%; margin: 0; }
+.caixa-saldo-familia { margin: 0; padding: 12px 14px; background: #fff8e8; border: 1px solid #f2dfb7; border-radius: 12px; }
+@media (prefers-reduced-motion: reduce) { .caixa-accordion-painel, .caixa-accordion-topo::before { transition: none; } }

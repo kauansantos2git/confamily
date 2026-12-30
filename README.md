@@ -1,4 +1,4 @@
-# Confamily · eventos, financeiro e chat da família
+# Confamily · eventos e financeiro (com chat da família)
 
 Frontend em HTML, CSS e JavaScript puro; API em Node.js + Express; banco MySQL.
 
@@ -79,10 +79,6 @@ As imagens dessa pasta ficam acessíveis sem login.
 - Parcelas vencem no máximo até 5 dias antes do início. Passado esse dia, não se criam cobranças no evento.
 - Evento com registro financeiro não pode ser excluído, apenas finalizado.
 
-## Chat e arquivos
-- Tempo real por Server-Sent Events (recurso do navegador). Funciona com **um** processo do servidor.
-- Arquivos ficam em `backend/uploads` (mude com `UPLOAD_DIR` no `.env`). **Inclua essa pasta no backup.**
-- Limites: foto 8 MB, áudio 10 MB, vídeo 50 MB. Documentos (PDF etc.) não são aceitos.
-- Gravar áudio pelo microfone exige `https://` ou `http://localhost`. Pelo IP da rede local em `http`, o
-  navegador bloqueia o microfone; texto e envio de arquivos continuam funcionando.
-- Em hospedagem com proxy, confira o limite de tamanho de envio e se conexões longas são permitidas.
+## Chat
+
+Uma conversa única para toda a família (texto, foto, vídeo e áudio). Para gravar áudio no celular é preciso HTTPS.

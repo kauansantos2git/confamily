@@ -5,8 +5,8 @@ import { h, brl, saldo, dataBR, vazio, aviso } from './ui.js';
 const url = new URLSearchParams(location.search);
 const evento = Number(url.get('evento')) || null;
 
-function formulario(titulo, rota, campos, montar, aberto) {
-  let chave = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+function formulario(titulo, rota, campos, montar, aberto = false, complemento = null) {
+  const chave = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
   const valor = h('input', { type: 'number', min: '0.01', step: '0.01', inputmode: 'decimal' });
   const botao = h('button', { type: 'button', class: 'btn', onclick: async () => {
     const centavos = Math.round(Number(valor.value) * 100);
@@ -19,7 +19,31 @@ function formulario(titulo, rota, campos, montar, aberto) {
     } catch (e) { aviso(e.message); botao.disabled = false; }
     return null;
   } }, 'Confirmar');
-  return h('details', { class: 'card', open: aberto }, h('summary', {}, titulo), h('label', {}, 'Valor (R$)', valor), campos, botao);
+
+  const conteudo = h('div', { class: 'caixa-accordion-conteudo' },
+    complemento,
+    h('label', {}, 'Valor (R$)', valor),
+    campos,
+    botao);
+  const painel = h('div', { class: 'caixa-accordion-painel', inert: !aberto }, conteudo);
+  const topo = h('button', { type: 'button', class: 'caixa-accordion-topo', 'aria-expanded': String(aberto) }, titulo);
+  const card = h('article', { class: `card caixa-accordion${aberto ? ' aberta' : ''}` }, topo, painel);
+  const fechar = () => {
+    card.classList.remove('aberta');
+    topo.setAttribute('aria-expanded', 'false');
+    painel.inert = true;
+  };
+  topo.addEventListener('click', () => {
+    const abrir = !card.classList.contains('aberta');
+    card.parentElement.querySelectorAll('.caixa-accordion.aberta').forEach((c) => c.fechar?.());
+    if (!abrir) return;
+    card.classList.add('aberta');
+    topo.setAttribute('aria-expanded', 'true');
+    painel.inert = false;
+  });
+  card.fechar = fechar;
+  if (aberto) painel.inert = false;
+  return card;
 }
 
 const hoje = () => new Date().toLocaleDateString('en-CA');
@@ -39,7 +63,8 @@ try {
   const destino = !evento && h('select', {}, d.eventos.map((e) => h('option', { value: e.id }, e.nome)));
   const transferir = (evento || d.eventos.length) && formulario(evento ? 'Transferir para o Caixa da Família' : 'Transferir para evento', '/caixa/transferencias',
     destino && h('label', {}, 'Evento de destino', destino), () => ({ origem: evento, destino: destino ? Number(destino.value) : null }));
-  const receber = evento && formulario('Receber do Caixa da Família', '/caixa/transferencias', null, () => ({ origem: null, destino: evento }));
+  const receber = evento && formulario('Receber do Caixa da Família', '/caixa/transferencias', null, () => ({ origem: null, destino: evento }), false,
+    h('div', { class: 'card-saldo caixa-saldo-familia' }, h('strong', {}, 'Saldo do Caixa da Família'), saldo(d.saldo_caixa_familia))); 
   const despesa = h('a', { class: 'btn sec', href: `/pages/despesas.html${evento ? `?evento=${evento}` : ''}` }, 'Registrar despesa');
 
   const classe = { 'Entrada externa': 'entrada', Despesa: 'despesa', 'Transferência recebida': 'recebida', 'Transferência enviada': 'enviada' };

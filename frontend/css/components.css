@@ -95,26 +95,6 @@ h3 { font-size: 1rem; color: var(--azul); }
 .previa-parcelas { margin-bottom: 12px; }
 .previa { display: block; max-width: 100%; max-height: 45vh; margin: 0 auto 12px; }
 
-.conversa { display: grid; gap: 10px; padding: 10px 0 12px; }
-.msg { display: flex; gap: 8px; align-items: flex-end; }
-.msg.minha { flex-direction: row-reverse; }
-.msg .avatar { width: 34px; height: 34px; }
-.balao { background: var(--branco); border: 1px solid #eadfd5; border-radius: 16px; padding: 8px 12px; max-width: min(78%, 460px); min-width: 140px; overflow-wrap: anywhere; }
-.msg.minha .balao { background: var(--amarelo-claro); }
-.balao strong { display: block; font-size: .8rem; color: var(--azul); }
-.balao img, .balao video { display: block; max-width: 100%; max-height: 300px; border-radius: 10px; margin: 4px 0; }
-.balao audio { width: 230px; max-width: 100%; display: block; }
-.balao summary { cursor: pointer; list-style: none; text-align: right; padding: 4px; font-weight: 700; }
-.balao details .btn { margin-right: 6px; }
-.compositor { position: sticky; bottom: calc(60px + env(safe-area-inset-bottom)); background: var(--bege-claro); padding: 8px 0; }
-.compositor .anexos { display: flex; gap: 8px; margin-bottom: 6px; }
-.compositor .linha { display: flex; gap: 8px; align-items: flex-end; }
-.compositor textarea { margin: 0; flex: 1; }
-.btn-chat { width: 48px; height: 44px; border: 0; border-radius: 12px; background: var(--azul-claro); color: var(--azul); display: grid; place-items: center; cursor: pointer; }
-.btn-chat svg { width: 24px; height: 24px; }
-.btn-chat.ativo { background: var(--perigo); color: #fff; }
-.gravando { color: var(--perigo); font-weight: 700; margin-bottom: 6px; }
-@media (min-width: 900px) { .compositor { bottom: 0; } }
 
 .galeria .pontos { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); margin: 0; gap: 0; background: rgba(0,0,0,.4); border-radius: 20px; padding: 0 4px; }
 .galeria .pontos button { width: 20px; padding: 0; }
@@ -124,10 +104,6 @@ body[data-page=inicio] { height: 100dvh; min-height: 0; overflow: hidden; }
 body[data-page=inicio] main { height: 100%; box-sizing: border-box; }
 body[data-page=inicio] main > .galeria { flex: none; margin: 0; }
 body[data-page=inicio] .modulos { flex: 1; min-height: 0; overflow-y: auto; align-content: start; }
-body[data-page=chat] { height: 100dvh; min-height: 0; margin: 0; overflow: hidden; display: flex; flex-direction: column; }
-body[data-page=chat] main { flex: 1; min-height: 0; width: 100%; box-sizing: border-box; display: flex; flex-direction: column; padding-bottom: calc(60px + env(safe-area-inset-bottom)); }
-body[data-page=chat] .conversa { flex: 1; min-height: 0; overflow-y: auto; }
-body[data-page=chat] .compositor { position: static; flex: none; }
 
 .capa-edit { position: relative; }
 .btn-lapis { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #FFFFFF; color: #535680; font-size: 1.3rem; box-shadow: 0 1px 6px rgba(0,0,0,.35); cursor: pointer; }

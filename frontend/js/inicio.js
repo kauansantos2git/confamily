@@ -18,7 +18,6 @@ try {
     modulo('familia', 'Família', org ? '/pages/participantes.html' : '/pages/chat.html', 'pessoas'),
     modulo('gincana'),
     modulo('nfc'),
-    modulo('alimentacao', 'Alimentação'),
     modulo('lojinha'),
     modulo('comunicados'),
     org && modulo('dashboard', 'Dashboard', '/pages/dashboard.html'),
