@@ -1,0 +1,11 @@
+{
+  "name": "confamily-vercel",
+  "private": true,
+  "engines": { "node": "22.x" },
+  "dependencies": {
+    "bcrypt": "^5.1.1",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.0",
+    "mysql2": "^3.11.0"
+  }
+}

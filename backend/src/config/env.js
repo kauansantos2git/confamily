@@ -12,6 +12,8 @@ module.exports = {
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME || 'confamily',
+    // Bancos na nuvem (ex.: TiDB Cloud) só aceitam conexão criptografada: DB_SSL=true.
+    ...(process.env.DB_SSL === 'true' && { ssl: { minVersion: 'TLSv1.2', rejectUnauthorized: true } }),
     // MySQL 8 no próprio computador: permite obter a chave pública sem TLS. Não vale para banco remoto.
     allowPublicKeyRetrieval: ['127.0.0.1', 'localhost', '::1'].includes(process.env.DB_HOST || '127.0.0.1'),
   },
